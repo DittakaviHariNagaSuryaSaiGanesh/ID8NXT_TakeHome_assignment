@@ -30,3 +30,14 @@ npm run build
 Tests cover fetching, metrics, filters, invalid dates, pagination, reset, empty results, loading, error recovery, refresh and request cancellation.
 
 Production: serve `dist` and route `/api` on the same origin to Express. The development proxy only runs with `npm run dev`. Fonts fall back to local sans-serif if Google Fonts is unavailable.
+
+## Source structure
+
+- `App.jsx` renders the dashboard page.
+- `pages/Dashboard.jsx` coordinates live search, applied dates, and pagination.
+- `components/` contains controlled filter/pagination controls, metrics, the responsive table, request states, and page layout.
+- `hooks/useServiceUsage.js` handles request lifecycle, cancellation, refresh, and stale response protection.
+- `services/usageApi.js` builds query parameters and handles API responses.
+- `utils/formatters.js` shares number, currency, and UTC date formatting.
+
+Search has one state value. Draft dates remain separate from applied query dates, so typing a search never submits unfinished date edits. Reusable controls accept values and callbacks rather than fetching data themselves.
