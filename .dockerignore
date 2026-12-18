@@ -6,3 +6,7 @@
 .git
 **/.DS_Store
 **/npm-debug.log*
+
+.wrangler
+.dev.vars
+.dev.vars.*

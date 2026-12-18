@@ -1,0 +1,13 @@
+{
+  "name": "id8nxt-service-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix frontend run build",
+    "test": "npm --prefix frontend test && npm --prefix backend test",
+    "dev:cloudflare": "wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "check:cloudflare": "wrangler deploy --dry-run"
+  },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}
