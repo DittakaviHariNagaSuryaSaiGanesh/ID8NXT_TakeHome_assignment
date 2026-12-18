@@ -34,6 +34,12 @@ export default function App() {
     return () => controller.abort();
   }, [filters, page, limit, refresh]);
 
+  function search(value) {
+    setDraft(current => ({ ...current, search: value }));
+    setFilters(current => ({ ...current, search: value }));
+    setPage(1);
+  }
+
   function apply(event) {
     event.preventDefault();
     if (draft.startDate && draft.endDate && draft.startDate > draft.endDate) {
@@ -70,7 +76,7 @@ export default function App() {
       <section className="data-panel" aria-labelledby="usage-heading">
         <div className="panel-heading"><div><h2 id="usage-heading">Usage explorer <span className="badge">{available ? number(pagination?.total || 0) : '—'} records</span></h2><p>Explore daily performance across your services and regions.</p></div><span className={`data-label ${error ? "disconnected" : ""}`}><i /> {loading ? "Connecting…" : error ? "Connection unavailable" : "API connected"}</span></div>
         <form onSubmit={apply} className="filters" aria-label="Filter service usage">
-          <label className="search-field">Search services or regions<div className="input-wrap"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search by service or region…" value={draft.search} onChange={event => setDraft({ ...draft, search: event.target.value })} /></div></label>
+          <label className="search-field">Search services or regions<div className="input-wrap"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search by service or region…" value={draft.search} onChange={event => search(event.target.value)} /></div></label>
           <label>Start date<input type="date" value={draft.startDate} onChange={event => setDraft({ ...draft, startDate: event.target.value })} /></label>
           <label>End date<input type="date" value={draft.endDate} onChange={event => setDraft({ ...draft, endDate: event.target.value })} /></label>
           <button className="button primary" type="submit">Apply filters <span aria-hidden="true">→</span></button><button className="reset" type="button" onClick={reset}>Reset</button>

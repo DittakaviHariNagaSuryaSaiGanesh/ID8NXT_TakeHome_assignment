@@ -1,6 +1,6 @@
 # Orbit service dashboard
 
-Responsive React dashboard: desktop/tablet table and mobile record cards. Search matches service or region. Date ranges are inclusive. Filters apply together and reset pagination. Summary metrics reflect only the current page.
+Responsive React dashboard: desktop/tablet table and mobile record cards. Search matches service or region. Date ranges are inclusive. Search updates results as you type and resets pagination. The Apply filters button applies date changes; live search keeps the last applied date range. Summary metrics reflect only the current page.
 
 Start the backend from the repository root in one terminal:
 

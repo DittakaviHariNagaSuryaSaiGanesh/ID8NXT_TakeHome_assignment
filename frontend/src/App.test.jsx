@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from './App';
@@ -30,3 +30,62 @@ it('retries API errors', async () => { const user=userEvent.setup(); fetch.mockR
 it('handles network errors', async () => { fetch.mockRejectedValue(new Error('Network unavailable')); render(<App />); expect(await screen.findByRole('alert')).toHaveTextContent('Network unavailable'); });
 it('refreshes data', async () => { const user=userEvent.setup(); await ready(); const calls=fetch.mock.calls.length; await user.click(screen.getByRole('button',{name:/Refresh data/})); await waitFor(()=>expect(fetch).toHaveBeenCalledTimes(calls+1)); });
 it('aborts requests on unmount', () => { fetch.mockImplementation(()=>new Promise(()=>{})); const view=render(<App />); const signal=fetch.mock.calls[0][1].signal; view.unmount(); expect(signal.aborted).toBe(true); });
+
+it('updates visible records while typing and clearing search without Apply', async () => {
+ const user = userEvent.setup();
+ const payment = { ...row, service: 'payments-api' };
+ fetch.mockImplementation(async url => {
+  const search = new URL(url, 'http://localhost').searchParams.get('search') || '';
+  const rows = [row, payment].filter(item => item.service.includes(search));
+  return response(rows, rows.length);
+ });
+ await ready();
+ expect(screen.getByText('payments-api')).toBeInTheDocument();
+ await user.type(screen.getByRole('searchbox'), 'auth');
+ await waitFor(() => expect(screen.queryByText('payments-api')).not.toBeInTheDocument());
+ expect(await screen.findByText('auth-api')).toBeInTheDocument();
+ expect(query().get('search')).toBe('auth');
+ await user.clear(screen.getByRole('searchbox'));
+ expect(await screen.findByText('payments-api')).toBeInTheDocument();
+ expect(query().has('search')).toBe(false);
+});
+
+it('live search resets pagination and keeps only the applied date range', async () => {
+ const user = userEvent.setup(); await ready();
+ await user.type(screen.getByLabelText('Start date'), '2026-10-01');
+ await user.type(screen.getByLabelText('End date'), '2026-10-10');
+ await user.click(screen.getByRole('button', { name: /Apply filters/ }));
+ await screen.findByText('auth-api');
+ await user.click(screen.getByRole('button', { name: 'Next page' }));
+ await screen.findByText('Page 2 of 3');
+ await user.clear(screen.getByLabelText('End date'));
+ await user.type(screen.getByLabelText('End date'), '2026-10-20');
+ await user.type(screen.getByRole('searchbox'), 'auth');
+ await waitFor(() => expect(query().get('search')).toBe('auth'));
+ expect(query().get('page')).toBe('1');
+ expect(query().get('startDate')).toBe('2026-10-01');
+ expect(query().get('endDate')).toBe('2026-10-10');
+ await user.click(screen.getByRole('button', { name: /Apply filters/ }));
+ await waitFor(() => expect(query().get('endDate')).toBe('2026-10-20'));
+ expect(query().get('search')).toBe('auth');
+});
+
+it('ignores late search responses so older results cannot replace newer matches', async () => {
+ const user = userEvent.setup(); await ready();
+ let resolveOld;
+ let oldSignal;
+ fetch.mockImplementation((url, options) => {
+  const search = new URL(url, 'http://localhost').searchParams.get('search');
+  if (search === 'a') {
+   oldSignal = options.signal;
+   return new Promise(resolve => { resolveOld = resolve; });
+  }
+  return Promise.resolve(response([{ ...row, service: 'latest-match' }], 1));
+ });
+ await user.type(screen.getByRole('searchbox'), 'au');
+ expect(await screen.findByText('latest-match')).toBeInTheDocument();
+ expect(oldSignal.aborted).toBe(true);
+ await act(async () => { resolveOld(response([{ ...row, service: 'outdated-match' }], 1)); });
+ await waitFor(() => expect(screen.queryByText('outdated-match')).not.toBeInTheDocument());
+ expect(screen.getByText('latest-match')).toBeInTheDocument();
+});
